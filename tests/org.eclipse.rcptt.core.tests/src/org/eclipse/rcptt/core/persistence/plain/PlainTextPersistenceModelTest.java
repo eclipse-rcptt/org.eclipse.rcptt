@@ -43,6 +43,7 @@ import org.eclipse.rcptt.core.persistence.IPersistenceModel;
 import org.eclipse.rcptt.core.persistence.PersistenceManager;
 import org.eclipse.rcptt.core.scenario.Scenario;
 import org.eclipse.rcptt.core.scenario.ScenarioFactory;
+import org.eclipse.rcptt.core.tests.NoErrorsInLog;
 import org.eclipse.rcptt.core.tests.model.AbstractModelTestbase;
 import org.eclipse.rcptt.core.workspace.RcpttCore;
 import org.eclipse.rcptt.ecl.core.CoreFactory;
@@ -53,10 +54,14 @@ import org.eclipse.rcptt.internal.core.model.Q7NamedElementTest;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Ignore;
+import org.junit.Rule;
 import org.junit.Test;
 
 public class PlainTextPersistenceModelTest {
 	private static final IWorkspace WORKSPACE = ResourcesPlugin.getWorkspace();
+	
+	@Rule
+	public final NoErrorsInLog noResourcesErrors = new NoErrorsInLog(IWorkspace.class);
 	
 	@Before
 	public void before() throws CoreException {
@@ -83,7 +88,7 @@ public class PlainTextPersistenceModelTest {
 	}
 	
 	@Test
-	public void returnNullWhenResourceDoesNotExist() throws IOException, CoreException {
+	public void returnNullWhenResourceDoesNotExist() throws IOException, CoreException, InterruptedException {
 		ITestCase file = createTestCase();
 		URI uri = toURI(file);
 		Scenario scenario = ScenarioFactory.eINSTANCE.createScenario();
@@ -96,7 +101,7 @@ public class PlainTextPersistenceModelTest {
 		
 		Job noise = Job.create("Delete/create", (ICoreRunnable) monitor -> {
 			while (!monitor.isCanceled()) {
-				file.getResource().delete(true, monitor);
+				file.getResource().delete(true, null); // Not the job monitor: its cancellation corrupts workspace in Eclipse 4.22 - https://bugs.eclipse.org/578725
 				saveLoad(scenario, uri);
 			}
 		});
@@ -114,14 +119,16 @@ public class PlainTextPersistenceModelTest {
 			throw new AssertionError("Failed on iteration " + iteration, e);
 		} finally {
 			noise.cancel();
+			noise.join();
 		}
+		assertNotFailed(noise);
 	}
 
 	/**
 	 * @see https://github.com/eclipse-platform/eclipse.platform/discussions/2242
 	 */
 	@Test
-	public void ensureResourcesSurviveConcurrency() throws IOException, CoreException {
+	public void ensureResourcesSurviveConcurrency() throws IOException, CoreException, InterruptedException {
 		IProject project = WORKSPACE.getRoot().getProject("project");
 		project.create(null);
 		project.open(null);
@@ -130,7 +137,7 @@ public class PlainTextPersistenceModelTest {
 		Job noise = Job.create("Delete/create", (ICoreRunnable) monitor -> {
 			int i = 0;
 			while (!monitor.isCanceled()) {
-				file.delete(true, monitor);
+				file.delete(true, null); // Not the job monitor: its cancellation corrupts workspace in Eclipse 4.22 - https://bugs.eclipse.org/578725
 				file.create(new ByteArrayInputStream(("content " + i).getBytes()), IResource.FORCE, null);
 			}
 		});
@@ -155,7 +162,9 @@ public class PlainTextPersistenceModelTest {
 			throw new AssertionError("Failed on iteration " + iteration, e);
 		} finally {
 			noise.cancel();
+			noise.join();
 		}
+		assertNotFailed(noise);
 	}
 	
 	
@@ -179,7 +188,7 @@ public class PlainTextPersistenceModelTest {
 	
 	@Ignore("https://github.com/eclipse-rcptt/org.eclipse.rcptt/issues/176")
 	@Test
-	public void ensureNoCrosstalkBetweenDifferentFiles() throws IOException, CoreException {
+	public void ensureNoCrosstalkBetweenDifferentFiles() throws IOException, CoreException, InterruptedException {
 		IQ7Project project = getProject();
 		
 		Path folderPath = Path.forPosix("VeryLongDirectoryName".repeat(10)); // to defeat suffix-based id generation
@@ -196,7 +205,7 @@ public class PlainTextPersistenceModelTest {
 		Job noise = Job.create("Creating similar file", (ICoreRunnable) monitor -> {
 			while (!monitor.isCanceled()) {
 				setContent(test2, "script2");
-				test2.getResource().delete(true, monitor);
+				test2.getResource().delete(true, null); // Not the job monitor: its cancellation corrupts workspace in Eclipse 4.22 - https://bugs.eclipse.org/578725
 			}
 		});
 		noise.setPriority(Job.INTERACTIVE);
@@ -221,8 +230,16 @@ public class PlainTextPersistenceModelTest {
 			}
 		} finally {
 			noise.cancel();
+			noise.join();
 		}
-		
+		assertNotFailed(noise);
+	}
+
+	private static void assertNotFailed(Job job) throws CoreException {
+		IStatus result = job.getResult();
+		if (result != null && result.matches(IStatus.ERROR)) {
+			throw new CoreException(result);
+		}
 	}
 
 	private static void setContent(ITestCase test, String content) throws CoreException {
