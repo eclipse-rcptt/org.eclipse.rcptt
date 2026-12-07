@@ -35,7 +35,6 @@ Content-Type: text/ecl
 Entry-Name: .content
 
 get-view Applications | get-button "New..." | click
-set-q7-option jobHangTimeout 120000
 get-window "New Application Under Test" | get-editbox -after [get-label "Location:"] | 
 	set-text [substitute-variables "${eclipse_home}"]
 	with [get-window "New Application Under Test"] {

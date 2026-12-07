@@ -56,9 +56,7 @@ with [get-window Properties] {
 set-q7-option -key jobScheduleDelayedMaxtime -value 40000
 get-window Properties | get-button "Add" | click
 with [get-view Tasks | get-tree] {
-	try -times 10 -delay 2000 -command {
-    	get-property itemCount | equals 1 | verify-true
-	}
+    get-property itemCount | equals 1 | verify-true
     get-item "" | get-property columns -index 2 | equals "// Task in ECL-context" | verify-true
     get-item "" | get-property columns -index 3 | equals "Open Modal Dialog.ctx" | verify-true
     get-item "" | get-property columns -index 4 | equals "/MyProject" | verify-true

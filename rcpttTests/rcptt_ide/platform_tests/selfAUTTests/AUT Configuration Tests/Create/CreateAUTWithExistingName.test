@@ -54,7 +54,6 @@ with [get-window "New Application Under Test"] {
     get-editbox -after [get-label "Location:"] | key-type Space -times 2
     get-editbox -after [get-label "Location:"] | key-type BackSpace -times 2
     get-editbox -after [get-label "Name:"] | set-text AUT1
-    set-q7-option jobHangTimeout 120000
     get-button Finish | click
 }
 get-view Applications | get-button "New..." | click
