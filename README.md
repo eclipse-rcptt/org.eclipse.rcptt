@@ -15,6 +15,7 @@ See details on the [website](https://eclipse.dev/rcptt/) and in the [documentati
 # How to Contribute
 - Report bugs via [GitHub issue tracker](https://github.com/eclipse-rcptt/org.eclipse.rcptt/issues)
 - See [Contribution Guide](CONTRIBUTING.md) to provide fixes
+- Set up an Eclipse workspace with the [Development Guide](DEVELOPMENT.md)
 
 ## Weblinks
 * [Official Website](https://eclipse.dev/rcptt/)
