@@ -20,6 +20,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.security.MessageDigest;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -29,23 +31,15 @@ import org.eclipse.core.runtime.Platform;
 
 public class FileUtil {
 	public static void deleteFile(File file, boolean deleteRootDir) {
-		if (file == null || !file.exists()) {
+		if (file == null) {
 			return;
 		}
-		if (file.isFile()) {
-			file.delete();
+		if (deleteRootDir || file.isFile()) {
+			deleteFile(file);
 			return;
 		}
-		if (file.isDirectory()) {
-			File[] childs = file.listFiles();
-			if (childs != null) {
-				for (File child : childs) {
-					deleteFile(child, true);
-				}
-			}
-			if (deleteRootDir) {
-				file.delete();
-			}
+		if (Files.isDirectory(file.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+			deleteFiles(file.listFiles());
 		}
 	}
 
@@ -115,7 +109,7 @@ public class FileUtil {
 		boolean ret = true;
 		for (File file : listFiles) {
 			if (file != null) {
-				if (file.isDirectory()) {
+				if (Files.isDirectory(file.toPath(), LinkOption.NOFOLLOW_LINKS)) {
 					ret &= deleteFiles(file.listFiles());
 				}
 				ret &= file.delete();
@@ -274,7 +268,7 @@ public class FileUtil {
 	}
 
 	public static boolean deleteFile(File file) {
-		if (file.isDirectory()) {
+		if (Files.isDirectory(file.toPath(), LinkOption.NOFOLLOW_LINKS)) {
 			deleteFiles(file.listFiles());
 		}
 		return file.delete();

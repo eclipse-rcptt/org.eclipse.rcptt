@@ -107,7 +107,7 @@ public class Q7ExternalLaunchDelegateTest {
 		assertPluginIsInstalled(launch, "com.ibm.icu");
 		assertNoErrorsInOutput();
 		launch.getAut().delete();
-		FileUtil.deleteFile(new File(temporaryFolder.getRoot(), "extracted"));
+		assertTrue(installDir1.toString(), FileUtil.deleteFile(installDir1.toFile()));
 		launch = startAut(installDir2, List.of("-consoleLog"));
 		assertNoErrorsInOutput();
 	}
